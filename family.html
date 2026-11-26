@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>药点到 · 家人查看</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f6f4ef; color: #26221c; padding: 1rem; line-height: 1.6; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: .4rem 0 .2rem; }
+  .sub { color: #8a8378; font-size: .95rem; margin-bottom: 1rem; }
+  .card { background: #fff; border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: .9rem; box-shadow: 0 1px 4px rgba(60,50,30,.07); }
+  .card h2 { font-size: 1.1rem; margin-bottom: .55rem; }
+  .dose { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid #f0ece3; font-size: 1.08rem; }
+  .dose:last-child { border-bottom: none; }
+  .dose .time { color: #8a8378; min-width: 3.4rem; }
+  .dose .nm { flex: 1; }
+  .st { font-weight: 600; white-space: nowrap; }
+  .st.taken { color: #2e9e5b; } .st.missed { color: #d64545; } .st.pending { color: #b98a1d; } .st.skipped { color: #8a8378; }
+  .rate { font-size: 2rem; font-weight: 700; }
+  .row { padding: .3rem 0; font-size: 1.05rem; }
+  .warn { color: #d64545; font-weight: 600; }
+  .dim { color: #8a8378; font-size: .92rem; }
+  input { width: 100%; font-size: 1.2rem; padding: .7rem; border: 1.5px solid #d8d2c4; border-radius: 10px; letter-spacing: .15em; text-transform: uppercase; }
+  button { width: 100%; margin-top: .7rem; font-size: 1.15rem; padding: .75rem; border: none; border-radius: 10px; background: #e8734a; color: #fff; font-weight: 600; }
+  .err { color: #d64545; margin-top: .6rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>药点到 · 家人查看</h1>
+  <p class="sub" id="sub">输入家人给您的家庭码，就能看到今天的药吃了没。</p>
+
+  <div class="card" id="ask">
+    <input id="code" placeholder="家庭码（如 AB3K7MNPQ2）" maxlength="12" autocomplete="off">
+    <button id="go">查看</button>
+    <p class="err" id="askerr"></p>
+  </div>
+
+  <div id="board" style="display:none">
+    <div class="card">
+      <h2>今天的药 <span class="dim" id="today-date"></span></h2>
+      <div id="doses"></div>
+      <p class="dim" id="upd"></p>
+    </div>
+    <div class="card">
+      <h2>近 7 天</h2>
+      <p><span class="rate" id="rate">–</span></p>
+      <p class="dim" id="last7"></p>
+    </div>
+    <div class="card" id="vitals-card">
+      <h2>最近血压 / 血糖</h2>
+      <div id="vitals"></div>
+    </div>
+    <div class="card" id="cab-card" style="display:none">
+      <h2>药箱提醒</h2>
+      <div id="cabinet"></div>
+    </div>
+    <div class="card" id="chk-card" style="display:none">
+      <h2>最近体检指标</h2>
+      <div id="checkups"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SB_URL = "https://vpxwleqdprajlftkpdus.supabase.co";
+const SB_KEY = "sb_publishable_6j7vsn8FnVXrEafXU_VRJg_38HCHpKx";
+const ST = { taken: ["✓ 已吃", "taken"], missed: ["✗ 漏吃", "missed"], pending: ["未吃", "pending"], skipped: ["已跳过", "skipped"] };
+const $ = (id) => document.getElementById(id);
+let code = new URLSearchParams(location.search).get("code") || "";
+
+function fmtTime(ts) { const d = new Date(ts); return (d.getMonth() + 1) + "月" + d.getDate() + "日 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+
+async function load() {
+  if (!code) return;
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/rpc/fam_view", { method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+      body: JSON.stringify({ p_code: code }) });
+    const j = await r.json();
+    if (!j || !j.ok) { $("askerr").textContent = "没找到这个家庭码，或家人还没开启/同步。"; $("ask").style.display = "block"; $("board").style.display = "none"; return; }
+    render(j.payload, j.updatedAt);
+  } catch (e) { $("askerr").textContent = "网络不太好，稍后再试。"; }
+}
+
+function render(p, updatedAt) {
+  $("ask").style.display = "none"; $("board").style.display = "block";
+  $("sub").textContent = "家庭码 " + code + " · 数据来自家人的手机，自动刷新。";
+  $("today-date").textContent = p.today.date;
+  $("doses").innerHTML = p.today.doses.length ? p.today.doses.map((d) => {
+    const s = ST[d.status] || ST.pending;
+    return '<div class="dose"><span class="time">' + d.time + '</span><span class="nm">' + d.name + " " + d.dose + '</span><span class="st ' + s[1] + '">' + s[0] + "</span></div>";
+  }).join("") : '<p class="dim">今天没有排药。</p>';
+  $("upd").textContent = "更新于 " + fmtTime(new Date(updatedAt).getTime());
+  const tot = p.last7.taken + p.last7.skipped + p.last7.missed;
+  $("rate").textContent = tot ? Math.round(p.last7.taken / tot * 100) + "%" : "–";
+  $("last7").textContent = "已吃 " + p.last7.taken + " 次 · 跳过 " + p.last7.skipped + " 次 · 漏吃 " + p.last7.missed + " 次";
+  let v = "";
+  for (const b of p.vitals.bp) v += '<p class="row">血压 ' + b.sys + " / " + b.dia + ' mmHg <span class="dim">' + fmtTime(b.at) + "</span></p>";
+  for (const g of p.vitals.glu) v += '<p class="row">血糖 ' + g.v + ' mmol/L <span class="dim">' + fmtTime(g.at) + "</span></p>";
+  $("vitals").innerHTML = v || '<p class="dim">还没有记录。</p>';
+  if (p.cabinet && p.cabinet.length) {
+    $("cab-card").style.display = "block";
+    $("cabinet").innerHTML = p.cabinet.map((c) => {
+      if (c.kind === "expired") return '<p class="row warn">' + c.name + "：已过期，请处理</p>";
+      if (c.kind === "expiry") return '<p class="row warn">' + c.name + "：还有 " + c.days + " 天到期</p>";
+      return '<p class="row warn">' + c.name + "：还剩约 " + c.days + " 天的量，记得补药</p>";
+    }).join("");
+  } else $("cab-card").style.display = "none";
+  if (p.checkups && p.checkups.length) {
+    $("chk-card").style.display = "block";
+    $("checkups").innerHTML = p.checkups.map((c) => {
+      const parts = [];
+      if (c.sys != null && c.dia != null) parts.push("血压 " + c.sys + "/" + c.dia);
+      if (c.glu != null) parts.push("空腹血糖 " + c.glu);
+      if (c.chol != null) parts.push("总胆固醇 " + c.chol);
+      if (c.weight != null) parts.push("体重 " + c.weight + "kg");
+      return '<p class="row">' + c.member + '（' + c.date + "）<br>" + (parts.join(" · ") || "无指标") + "</p>";
+    }).join("");
+  } else $("chk-card").style.display = "none";
+}
+
+$("go").addEventListener("click", () => { code = $("code").value.trim().toUpperCase(); $("askerr").textContent = ""; load(); });
+if (code) { $("code").value = code; load(); }
+setInterval(() => { if (code) load(); }, 60000);
+</script>
+</body>
+</html>

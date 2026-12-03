@@ -26,6 +26,7 @@
   .warn { color: #d64545; font-weight: 600; }
   .dim { color: #8a8378; font-size: .92rem; }
   input { width: 100%; font-size: 1.2rem; padding: .7rem; border: 1.5px solid #d8d2c4; border-radius: 10px; letter-spacing: .15em; text-transform: uppercase; }
+  textarea { width: 100%; font-size: 1.1rem; padding: .7rem; border: 1.5px solid #d8d2c4; border-radius: 10px; line-height: 1.5; font-family: inherit; resize: vertical; }
   button.go { width: 100%; margin-top: .7rem; font-size: 1.15rem; padding: .75rem; border: none; border-radius: 10px; background: #e8734a; color: #fff; font-weight: 600; }
   .err { color: #d64545; margin-top: .6rem; }
 </style>
@@ -70,6 +71,13 @@
       <h2 id="h-chk"></h2>
       <div id="checkups"></div>
     </div>
+    <div class="card" id="msg-card">
+      <h2 id="h-msg"></h2>
+      <textarea id="msg-text" maxlength="100" rows="2"></textarea>
+      <button class="go" id="msg-send"></button>
+      <p class="dim" id="msg-note" style="margin-top:.5rem"></p>
+      <p id="msg-status" style="margin-top:.4rem"></p>
+    </div>
   </div>
 </div>
 
@@ -77,10 +85,10 @@
 const SB_URL = "https://vpxwleqdprajlftkpdus.supabase.co";
 const SB_KEY = "sb_publishable_6j7vsn8FnVXrEafXU_VRJg_38HCHpKx";
 const I = {
-  zh: { title: "药点到 · 家人查看", subAsk: "输入家人给您的家庭码，就能看到今天的药吃了没。", subBoard: "家庭码 {c} · 数据来自家人的手机，自动刷新。", ph: "家庭码（如 AB3K7MNPQ2）", go: "查看", hToday: "今天的药", noDoses: "今天没有排药。", updated: "更新于 ", hLast7: "近 7 天", last7: "已吃 {a} 次 · 跳过 {b} 次 · 漏吃 {c} 次", hVitals: "最近血压 / 血糖", bp: "血压", glu: "血糖", noRecords: "还没有记录。", hCab: "药箱提醒", cabExpired: "{n}：已过期，请处理", cabExpiry: "{n}：还有 {d} 天到期", cabStock: "{n}：还剩约 {d} 天的量，记得补药", hChk: "最近体检指标", chkGlu: "空腹血糖", chkChol: "总胆固醇", chkWeight: "体重", chkNone: "无指标", stTaken: "✓ 已吃", stMissed: "✗ 漏吃", stPending: "未吃", stSkipped: "已跳过", errNotFound: "没找到这个家庭码，或家人还没开启/同步。", errNet: "网络不太好，稍后再试。", locale: "zh-CN", docLang: "zh-CN" },
-  en: { title: "DosePing · Family View", subAsk: "Enter the family code from your family member to see whether today's medicine was taken.", subBoard: "Family code {c} · Data from your family member's phone, auto-refreshes.", ph: "Family code (e.g. AB3K7MNPQ2)", go: "View", hToday: "Today's medicine", noDoses: "No medicine scheduled today.", updated: "Updated ", hLast7: "Last 7 days", last7: "Taken {a} · Skipped {b} · Missed {c}", hVitals: "Recent blood pressure / glucose", bp: "Blood pressure", glu: "Glucose", noRecords: "No records yet.", hCab: "Medicine cabinet alerts", cabExpired: "{n}: expired — please dispose of it", cabExpiry: "{n}: expires in {d} days", cabStock: "{n}: about {d} days left — time to refill", hChk: "Latest checkup results", chkGlu: "Fasting glucose", chkChol: "Total cholesterol", chkWeight: "Weight", chkNone: "No indicators recorded", stTaken: "✓ Taken", stMissed: "✗ Missed", stPending: "Not taken", stSkipped: "Skipped", errNotFound: "Code not found, or family view isn't on / synced yet.", errNet: "Network problem — please try again later.", locale: "en-US", docLang: "en" },
-  ja: { title: "DosePing ・ 家族用ページ", subAsk: "ご家族から教えてもらった家族コードを入力すると、今日のお薬状況が見られます。", subBoard: "家族コード {c} ・ご家族のスマホからのデータです。自動更新されます。", ph: "家族コード（例：AB3K7MNPQ2）", go: "見る", hToday: "今日のお薬", noDoses: "今日はお薬の予定がありません。", updated: "更新：", hLast7: "直近7日", last7: "服用 {a}回 · スキップ {b}回 · 飲み忘れ {c}回", hVitals: "最近の血圧・血糖", bp: "血圧", glu: "血糖値", noRecords: "まだ記録がありません。", hCab: "お薬箱のお知らせ", cabExpired: "{n}：期限切れです。処分してください", cabExpiry: "{n}：あと{d}日で期限切れ", cabStock: "{n}：あと約{d}日分です。補充をお忘れなく", hChk: "最近の健診結果", chkGlu: "空腹時血糖", chkChol: "総コレステロール", chkWeight: "体重", chkNone: "指標なし", stTaken: "✓ 服用済み", stMissed: "✗ 飲み忘れ", stPending: "未服用", stSkipped: "スキップ済み", errNotFound: "コードが見つかりません。まだオンになっていないか、同期されていません。", errNet: "通信が不安定です。後でもう一度お試しください。", locale: "ja-JP", docLang: "ja" },
-  ko: { title: "DosePing · 가족 보기", subAsk: "가족에게 받은 가족 코드를 입력하면 오늘 약을 먹었는지 볼 수 있어요.", subBoard: "가족 코드 {c} · 가족의 휴대폰에서 온 데이터예요. 자동 새로고침됩니다.", ph: "가족 코드 (예: AB3K7MNPQ2)", go: "보기", hToday: "오늘의 약", noDoses: "오늘은 예정된 약이 없어요.", updated: "업데이트: ", hLast7: "최근 7일", last7: "복용 {a}회 · 건너뜀 {b}회 · 놓침 {c}회", hVitals: "최근 혈압 / 혈당", bp: "혈압", glu: "혈당", noRecords: "아직 기록이 없어요.", hCab: "약상자 알림", cabExpired: "{n}: 만료됐어요. 처리해 주세요", cabExpiry: "{n}: 만료까지 {d}일", cabStock: "{n}: 약 {d}일분 남았어요. 보충해 주세요", hChk: "최근 건강검진 결과", chkGlu: "공복 혈당", chkChol: "총콜레스테롤", chkWeight: "체중", chkNone: "지표 없음", stTaken: "✓ 먹었어요", stMissed: "✗ 놓침", stPending: "아직 안 먹음", stSkipped: "건너뜀", errNotFound: "코드를 찾을 수 없어요. 아직 켜지 않았거나 동기화되지 않았어요.", errNet: "네트워크가 불안정해요. 잠시 후 다시 시도해 주세요.", locale: "ko-KR", docLang: "ko" }
+  zh: { title: "药点到 · 家人查看", subAsk: "输入家人给您的家庭码，就能看到今天的药吃了没。", subBoard: "家庭码 {c} · 数据来自家人的手机，自动刷新。", ph: "家庭码（如 AB3K7MNPQ2）", go: "查看", hToday: "今天的药", noDoses: "今天没有排药。", updated: "更新于 ", hLast7: "近 7 天", last7: "已吃 {a} 次 · 跳过 {b} 次 · 漏吃 {c} 次", hVitals: "最近血压 / 血糖", bp: "血压", glu: "血糖", noRecords: "还没有记录。", hCab: "药箱提醒", cabExpired: "{n}：已过期，请处理", cabExpiry: "{n}：还有 {d} 天到期", cabStock: "{n}：还剩约 {d} 天的量，记得补药", hChk: "最近体检指标", chkGlu: "空腹血糖", chkChol: "总胆固醇", chkWeight: "体重", chkNone: "无指标", stTaken: "✓ 已吃", stMissed: "✗ 漏吃", stPending: "未吃", stSkipped: "已跳过", errNotFound: "没找到这个家庭码，或家人还没开启/同步。", errNet: "网络不太好，稍后再试。", hMsg: "给家人留句话", msgPh: "比如：妈，我很好，别惦记；今天记得夸夸自己。", msgSend: "发给家人", msgNote: "留言会显示在家人的「药点到」点点气泡里（家人需已开通点点陪伴包）。最多 100 字。", msgOk: "已送达 ✓ 家人下次打开药点到就能看到。", msgFiltered: "这句话里有不适合发送的内容，换一句再发吧。", msgTooFast: "发得太快啦，过一分钟再发。", msgEmpty: "先写一句话再发。", locale: "zh-CN", docLang: "zh-CN" },
+  en: { title: "DosePing · Family View", subAsk: "Enter the family code from your family member to see whether today's medicine was taken.", subBoard: "Family code {c} · Data from your family member's phone, auto-refreshes.", ph: "Family code (e.g. AB3K7MNPQ2)", go: "View", hToday: "Today's medicine", noDoses: "No medicine scheduled today.", updated: "Updated ", hLast7: "Last 7 days", last7: "Taken {a} · Skipped {b} · Missed {c}", hVitals: "Recent blood pressure / glucose", bp: "Blood pressure", glu: "Glucose", noRecords: "No records yet.", hCab: "Medicine cabinet alerts", cabExpired: "{n}: expired — please dispose of it", cabExpiry: "{n}: expires in {d} days", cabStock: "{n}: about {d} days left — time to refill", hChk: "Latest checkup results", chkGlu: "Fasting glucose", chkChol: "Total cholesterol", chkWeight: "Weight", chkNone: "No indicators recorded", stTaken: "✓ Taken", stMissed: "✗ Missed", stPending: "Not taken", stSkipped: "Skipped", errNotFound: "Code not found, or family view isn't on / synced yet.", errNet: "Network problem — please try again later.", hMsg: "Leave a message", msgPh: "e.g. Mum, I'm doing well — don't worry about me.", msgSend: "Send to family", msgNote: "Your message appears in the Diandian bubble in their DosePing app (Companion Pack required on their side). Up to 100 characters.", msgOk: "Sent ✓ They'll see it next time they open DosePing.", msgFiltered: "That message contains something that can't be sent — please rephrase it.", msgTooFast: "Too fast — wait a minute and try again.", msgEmpty: "Write a line first.", locale: "en-US", docLang: "en" },
+  ja: { title: "DosePing ・ 家族用ページ", subAsk: "ご家族から教えてもらった家族コードを入力すると、今日のお薬状況が見られます。", subBoard: "家族コード {c} ・ご家族のスマホからのデータです。自動更新されます。", ph: "家族コード（例：AB3K7MNPQ2）", go: "見る", hToday: "今日のお薬", noDoses: "今日はお薬の予定がありません。", updated: "更新：", hLast7: "直近7日", last7: "服用 {a}回 · スキップ {b}回 · 飲み忘れ {c}回", hVitals: "最近の血圧・血糖", bp: "血圧", glu: "血糖値", noRecords: "まだ記録がありません。", hCab: "お薬箱のお知らせ", cabExpired: "{n}：期限切れです。処分してください", cabExpiry: "{n}：あと{d}日で期限切れ", cabStock: "{n}：あと約{d}日分です。補充をお忘れなく", hChk: "最近の健診結果", chkGlu: "空腹時血糖", chkChol: "総コレステロール", chkWeight: "体重", chkNone: "指標なし", stTaken: "✓ 服用済み", stMissed: "✗ 飲み忘れ", stPending: "未服用", stSkipped: "スキップ済み", errNotFound: "コードが見つかりません。まだオンになっていないか、同期されていません。", errNet: "通信が不安定です。後でもう一度お試しください。", hMsg: "ご家族へ一言", msgPh: "例：元気にしてるよ、心配しないでね。", msgSend: "家族に送る", msgNote: "メッセージはご家族の DosePing の点点吹き出しに表示されます（ご家族側でコンパニオンパックが必要です）。100文字まで。", msgOk: "送りました ✓ 次に DosePing を開いたときに表示されます。", msgFiltered: "その内容は送信できません。言い換えてお試しください。", msgTooFast: "送信が早すぎます。1分ほど待ってからお試しください。", msgEmpty: "まず一言入力してください。", locale: "ja-JP", docLang: "ja" },
+  ko: { title: "DosePing · 가족 보기", subAsk: "가족에게 받은 가족 코드를 입력하면 오늘 약을 먹었는지 볼 수 있어요.", subBoard: "가족 코드 {c} · 가족의 휴대폰에서 온 데이터예요. 자동 새로고침됩니다.", ph: "가족 코드 (예: AB3K7MNPQ2)", go: "보기", hToday: "오늘의 약", noDoses: "오늘은 예정된 약이 없어요.", updated: "업데이트: ", hLast7: "최근 7일", last7: "복용 {a}회 · 건너뜀 {b}회 · 놓침 {c}회", hVitals: "최근 혈압 / 혈당", bp: "혈압", glu: "혈당", noRecords: "아직 기록이 없어요.", hCab: "약상자 알림", cabExpired: "{n}: 만료됐어요. 처리해 주세요", cabExpiry: "{n}: 만료까지 {d}일", cabStock: "{n}: 약 {d}일분 남았어요. 보충해 주세요", hChk: "최근 건강검진 결과", chkGlu: "공복 혈당", chkChol: "총콜레스테롤", chkWeight: "체중", chkNone: "지표 없음", stTaken: "✓ 먹었어요", stMissed: "✗ 놓침", stPending: "아직 안 먹음", stSkipped: "건너뜀", errNotFound: "코드를 찾을 수 없어요. 아직 켜지 않았거나 동기화되지 않았어요.", errNet: "네트워크가 불안정해요. 잠시 후 다시 시도해 주세요.", hMsg: "가족에게 한마디", msgPh: "예: 엄마, 저 잘 지내요. 걱정 마세요.", msgSend: "가족에게 보내기", msgNote: "메시지는 가족의 DosePing 점점 말풍선에 표시돼요(가족 측에 동반 팩이 필요해요). 최대 100자.", msgOk: "보냈어요 ✓ 가족이 다음에 DosePing을 열면 볼 수 있어요.", msgFiltered: "그 내용에는 보낼 수 없는 표현이 있어요. 다르게 써 주세요.", msgTooFast: "너무 빨라요. 1분 뒤에 다시 보내 주세요.", msgEmpty: "먼저 한마디를 써 주세요.", locale: "ko-KR", docLang: "ko" }
 };
 const STCLS = { taken: "taken", missed: "missed", pending: "pending", skipped: "skipped" };
 const $ = (id) => document.getElementById(id);
@@ -116,6 +124,10 @@ function applyStatic() {
   $("h-vitals").textContent = x().hVitals;
   $("h-cab").textContent = x().hCab;
   $("h-chk").textContent = x().hChk;
+  $("h-msg").textContent = x().hMsg;
+  $("msg-text").placeholder = x().msgPh;
+  $("msg-send").textContent = x().msgSend;
+  $("msg-note").textContent = x().msgNote;
   document.querySelectorAll("#langs button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
 }
 
@@ -171,6 +183,32 @@ function render() {
 }
 
 $("go").addEventListener("click", () => { code = $("code").value.trim().toUpperCase(); $("askerr").textContent = ""; load(); });
+
+/* 子女留言：纯文字 ≤100 字；客户端先按联系方式口径预过滤一道，服务端（fam_msg_post）再按同口径权威过滤（脏话+联系方式）。 */
+function msgClientBlocked(text) {
+  if (/1[3-9]\d{9}/.test(text)) return true;                 // 手机号
+  if (/(https?:\/\/|www\.)/i.test(text)) return true;        // 链接
+  if (/(微信|薇信|vx|wx|qq|扣扣|电话|手机)[:：]?\s*[a-z0-9_-]{5,}/i.test(text)) return true; // 联系方式
+  return false;
+}
+$("msg-send").addEventListener("click", async () => {
+  const st = $("msg-status");
+  const text = $("msg-text").value.trim();
+  if (!text) { st.textContent = x().msgEmpty; st.className = "err"; return; }
+  if (msgClientBlocked(text)) { st.textContent = x().msgFiltered; st.className = "err"; return; }
+  st.textContent = ""; st.className = "";
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/rpc/fam_msg_post", { method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+      body: JSON.stringify({ p_code: code, p_text: text }) });
+    const j = await r.json();
+    if (j && j.ok) { st.textContent = x().msgOk; st.className = ""; $("msg-text").value = ""; }
+    else if (j && j.error === "filtered") { st.textContent = x().msgFiltered; st.className = "err"; }
+    else if (j && j.error === "too_fast") { st.textContent = x().msgTooFast; st.className = "err"; }
+    else if (j && j.error === "not_found") { st.textContent = x().errNotFound; st.className = "err"; }
+    else { st.textContent = x().errNet; st.className = "err"; }
+  } catch (e) { st.textContent = x().errNet; st.className = "err"; }
+});
 document.querySelectorAll("#langs button").forEach((b) => b.addEventListener("click", () => {
   lang = b.dataset.lang; localStorage.setItem("famlang", lang);
   if (lastPayload) render(); else applyStatic();
